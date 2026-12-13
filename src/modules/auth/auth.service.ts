@@ -235,6 +235,7 @@ export class AuthService {
             firstName: true,
             lastName: true,
             contactNo: true,
+            dailyRate: true,
             hireDate: true,
             employmentStatus: true,
             position: { select: { id: true, title: true } },
