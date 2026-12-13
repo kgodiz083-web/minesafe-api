@@ -81,10 +81,14 @@ export class EmployeesService {
       deletedAt: null,
     };
 
+    const andConditions: Prisma.EmployeeWhereInput[] = [];
+
     if (caller.role === Role.WORKER) {
       where.id = caller.employeeId;
     } else if (caller.role === Role.SUPERVISOR) {
-      where.supervisorId = caller.employeeId;
+      andConditions.push({
+        OR: [{ supervisorId: caller.employeeId }, { id: caller.employeeId }],
+      });
     }
 
     if (query.siteId) where.siteId = query.siteId;
@@ -92,11 +96,17 @@ export class EmployeesService {
 
     if (query.search) {
       const search = query.search.trim();
-      where.OR = [
-        { employeeNo: { contains: search, mode: 'insensitive' } },
-        { firstName: { contains: search, mode: 'insensitive' } },
-        { lastName: { contains: search, mode: 'insensitive' } },
-      ];
+      andConditions.push({
+        OR: [
+          { employeeNo: { contains: search, mode: 'insensitive' } },
+          { firstName: { contains: search, mode: 'insensitive' } },
+          { lastName: { contains: search, mode: 'insensitive' } },
+        ],
+      });
+    }
+
+    if (andConditions.length > 0) {
+      where.AND = andConditions;
     }
 
     const canSeeRate = caller.role === Role.ADMIN || caller.role === Role.PAYROLL_OFFICER;
