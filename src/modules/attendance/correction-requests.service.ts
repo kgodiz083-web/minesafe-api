@@ -8,6 +8,7 @@ import {
 import { AttendanceStatus, CorrectionStatus, Prisma, Role } from '@prisma/client';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PayrollService } from '../payroll/payroll.service';
 import { AttendanceService } from './attendance.service';
 import {
   CreateCorrectionRequestDto,
@@ -20,6 +21,7 @@ export class CorrectionRequestsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly attendanceService: AttendanceService,
+    private readonly payrollService: PayrollService,
   ) {}
 
   async create(dto: CreateCorrectionRequestDto, caller: AuthUser) {
@@ -75,7 +77,9 @@ export class CorrectionRequestsService {
     if (caller.role === Role.WORKER) {
       where.requestedBy = caller.employeeId;
     } else if (caller.role === Role.SUPERVISOR) {
-      where.requester = { supervisorId: caller.employeeId };
+      where.requester = {
+        OR: [{ supervisorId: caller.employeeId }, { supervisorId: null }],
+      };
     }
 
     if (query.status) {
@@ -134,7 +138,11 @@ export class CorrectionRequestsService {
       });
     }
 
-    if (caller.role === Role.SUPERVISOR && req.requester.supervisorId !== caller.employeeId) {
+    if (
+      caller.role === Role.SUPERVISOR &&
+      req.requester.supervisorId !== null &&
+      req.requester.supervisorId !== caller.employeeId
+    ) {
       throw new ForbiddenException({
         code: 'FORBIDDEN_SCOPE',
         message: 'Supervisors may only view correction requests from their own crew.',
@@ -186,7 +194,11 @@ export class CorrectionRequestsService {
       });
     }
 
-    if (caller.role === Role.SUPERVISOR && req.requester.supervisorId !== caller.employeeId) {
+    if (
+      caller.role === Role.SUPERVISOR &&
+      req.requester.supervisorId !== null &&
+      req.requester.supervisorId !== caller.employeeId
+    ) {
       throw new ForbiddenException({
         code: 'FORBIDDEN_SCOPE',
         message: 'Supervisors may only approve requests from their own crew.',
@@ -202,7 +214,7 @@ export class CorrectionRequestsService {
 
     await this.attendanceService.ensurePeriodNotLocked(req.attendanceLog.clockInAt);
 
-    return this.prisma.$transaction(async (tx) => {
+    const approved = await this.prisma.$transaction(async (tx) => {
       await tx.attendanceLog.update({
         where: { id: req.attendanceLogId },
         data: {
@@ -224,6 +236,10 @@ export class CorrectionRequestsService {
         },
       });
     });
+
+    await this.payrollService.recomputeOpenPeriodForDate(req.attendanceLog.clockInAt);
+
+    return approved;
   }
 
   async reject(id: string, dto: ReviewCorrectionDto, caller: AuthUser) {
@@ -239,7 +255,11 @@ export class CorrectionRequestsService {
       });
     }
 
-    if (caller.role === Role.SUPERVISOR && req.requester.supervisorId !== caller.employeeId) {
+    if (
+      caller.role === Role.SUPERVISOR &&
+      req.requester.supervisorId !== null &&
+      req.requester.supervisorId !== caller.employeeId
+    ) {
       throw new ForbiddenException({
         code: 'FORBIDDEN_SCOPE',
         message: 'Supervisors may only reject requests from their own crew.',
