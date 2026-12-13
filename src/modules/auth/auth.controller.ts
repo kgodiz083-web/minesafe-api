@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -17,9 +17,9 @@ export class AuthController {
   @Public()
   @Post('register')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @ApiOperation({ summary: 'Self-register a new account (PENDING until approved)' })
-  register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+  @ApiOperation({ summary: 'Self-register a new account (PENDING until approved), or Admin-created active account' })
+  register(@Body() dto: RegisterDto, @Headers('authorization') authHeader?: string) {
+    return this.authService.register(dto, authHeader);
   }
 
   @Public()

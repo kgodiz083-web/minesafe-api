@@ -25,8 +25,32 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async register(dto: RegisterDto) {
-    if (dto.requestedRole === Role.ADMIN) {
+  async register(dto: RegisterDto, authHeader?: string) {
+    let adminCreatorId: string | null = null;
+
+    if (authHeader?.startsWith('Bearer ')) {
+      try {
+        const token = authHeader.slice(7).trim();
+        const payload = await this.jwtService.verifyAsync<{ sub: string; role: Role }>(token);
+        if (payload?.role === Role.ADMIN) {
+          const adminUser = await this.prisma.user.findUnique({
+            where: { id: payload.sub },
+            select: { id: true, role: true, accountStatus: true },
+          });
+          if (
+            adminUser &&
+            adminUser.role === Role.ADMIN &&
+            adminUser.accountStatus === AccountStatus.ACTIVE
+          ) {
+            adminCreatorId = adminUser.id;
+          }
+        }
+      } catch {
+        // Treat invalid/expired token as public self-registration
+      }
+    }
+
+    if (dto.requestedRole === Role.ADMIN && !adminCreatorId) {
       throw new UnprocessableEntityException({
         code: 'VALIDATION_FAILED',
         message: 'ADMIN role cannot be requested during self-registration.',
@@ -76,7 +100,9 @@ export class AuthService {
           siteId: dto.siteId,
           shiftId: dto.shiftId ?? null,
           hireDate: new Date(),
-          employmentStatus: EmploymentStatus.PENDING,
+          employmentStatus: adminCreatorId
+            ? EmploymentStatus.ACTIVE
+            : EmploymentStatus.PENDING,
         },
       });
 
@@ -86,7 +112,10 @@ export class AuthService {
           email: emailNormalized,
           passwordHash,
           role: dto.requestedRole,
-          accountStatus: AccountStatus.PENDING,
+          accountStatus: adminCreatorId
+            ? AccountStatus.ACTIVE
+            : AccountStatus.PENDING,
+          approvedBy: adminCreatorId,
         },
         select: {
           id: true,
@@ -101,7 +130,9 @@ export class AuthService {
     });
 
     return {
-      message: 'Registration submitted. Your account is pending approval.',
+      message: adminCreatorId
+        ? 'Account created and activated.'
+        : 'Registration submitted. Your account is pending approval.',
       user: result,
     };
   }
