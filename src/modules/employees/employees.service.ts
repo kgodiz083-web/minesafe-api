@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { EmploymentStatus, Prisma, Role } from '@prisma/client';
+import { AccountStatus, EmploymentStatus, Prisma, Role } from '@prisma/client';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
@@ -188,23 +188,44 @@ export class EmployeesService {
 
     const canSeeRate = caller.role === Role.ADMIN || caller.role === Role.PAYROLL_OFFICER;
 
-    return this.prisma.employee.update({
-      where: { id },
-      data: {
-        ...(dto.firstName !== undefined ? { firstName: dto.firstName.trim() } : {}),
-        ...(dto.lastName !== undefined ? { lastName: dto.lastName.trim() } : {}),
-        ...(dto.contactNo !== undefined ? { contactNo: dto.contactNo?.trim() ?? null } : {}),
-        ...(dto.positionId !== undefined ? { positionId: dto.positionId } : {}),
-        ...(dto.siteId !== undefined ? { siteId: dto.siteId } : {}),
-        ...(dto.shiftId !== undefined ? { shiftId: dto.shiftId } : {}),
-        ...(dto.supervisorId !== undefined ? { supervisorId: dto.supervisorId } : {}),
-        ...(dto.dailyRate !== undefined ? { dailyRate: dto.dailyRate } : {}),
-        ...(dto.hireDate !== undefined ? { hireDate: new Date(dto.hireDate) } : {}),
-        ...(dto.employmentStatus !== undefined
-          ? { employmentStatus: dto.employmentStatus }
-          : {}),
-      },
-      select: this.buildSelect(canSeeRate),
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.employee.update({
+        where: { id },
+        data: {
+          ...(dto.firstName !== undefined ? { firstName: dto.firstName.trim() } : {}),
+          ...(dto.lastName !== undefined ? { lastName: dto.lastName.trim() } : {}),
+          ...(dto.contactNo !== undefined ? { contactNo: dto.contactNo?.trim() ?? null } : {}),
+          ...(dto.positionId !== undefined ? { positionId: dto.positionId } : {}),
+          ...(dto.siteId !== undefined ? { siteId: dto.siteId } : {}),
+          ...(dto.shiftId !== undefined ? { shiftId: dto.shiftId } : {}),
+          ...(dto.supervisorId !== undefined ? { supervisorId: dto.supervisorId } : {}),
+          ...(dto.dailyRate !== undefined ? { dailyRate: dto.dailyRate } : {}),
+          ...(dto.hireDate !== undefined ? { hireDate: new Date(dto.hireDate) } : {}),
+          ...(dto.employmentStatus !== undefined
+            ? { employmentStatus: dto.employmentStatus }
+            : {}),
+        },
+        select: this.buildSelect(canSeeRate),
+      });
+
+      if (
+        dto.employmentStatus === EmploymentStatus.ACTIVE &&
+        (caller.role === Role.ADMIN || caller.role === Role.SUPERVISOR)
+      ) {
+        await tx.user.updateMany({
+          where: {
+            employeeId: id,
+            accountStatus: { in: [AccountStatus.PENDING, AccountStatus.DISABLED] },
+            ...(caller.role === Role.SUPERVISOR ? { role: Role.WORKER } : {}),
+          },
+          data: {
+            accountStatus: AccountStatus.ACTIVE,
+            approvedBy: caller.userId,
+          },
+        });
+      }
+
+      return updated;
     });
   }
 
