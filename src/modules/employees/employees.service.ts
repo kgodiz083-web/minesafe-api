@@ -87,7 +87,11 @@ export class EmployeesService {
       where.id = caller.employeeId;
     } else if (caller.role === Role.SUPERVISOR) {
       andConditions.push({
-        OR: [{ supervisorId: caller.employeeId }, { id: caller.employeeId }],
+        OR: [
+          { supervisorId: caller.employeeId },
+          { supervisorId: null },
+          { id: caller.employeeId },
+        ],
       });
     }
 
@@ -153,7 +157,12 @@ export class EmployeesService {
       });
     }
 
-    if (caller.role === Role.SUPERVISOR && employee.supervisorId !== caller.employeeId && employee.id !== caller.employeeId) {
+    if (
+      caller.role === Role.SUPERVISOR &&
+      employee.supervisorId !== null &&
+      employee.supervisorId !== caller.employeeId &&
+      employee.id !== caller.employeeId
+    ) {
       throw new ForbiddenException({
         code: 'FORBIDDEN_SCOPE',
         message: 'Supervisors may only view employees in their own crew.',
