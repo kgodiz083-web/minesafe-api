@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -225,6 +226,40 @@ export class EmployeesService {
             approvedBy: caller.userId,
           },
         });
+      } else if (
+        dto.employmentStatus === EmploymentStatus.RESIGNED &&
+        (caller.role === Role.ADMIN || caller.role === Role.SUPERVISOR)
+      ) {
+        await tx.user.updateMany({
+          where: {
+            employeeId: id,
+            ...(caller.role === Role.SUPERVISOR ? { role: Role.WORKER } : {}),
+          },
+          data: { accountStatus: AccountStatus.DISABLED },
+        });
+      }
+
+      if (dto.positionId !== undefined && caller.role === Role.ADMIN) {
+        const position = await tx.position.findUnique({
+          where: { id: dto.positionId },
+          select: { title: true },
+        });
+        if (position) {
+          const title = position.title.toLowerCase();
+          const syncedRole =
+            title.includes('admin') || title.includes('owner')
+              ? Role.ADMIN
+              : title.includes('supervisor')
+                ? Role.SUPERVISOR
+                : title.includes('payroll')
+                  ? Role.PAYROLL_OFFICER
+                  : Role.WORKER;
+
+          await tx.user.updateMany({
+            where: { employeeId: id },
+            data: { role: syncedRole },
+          });
+        }
       }
 
       return updated;
@@ -232,6 +267,13 @@ export class EmployeesService {
   }
 
   async archive(id: string, caller: AuthUser) {
+    if (id === caller.employeeId) {
+      throw new BadRequestException({
+        code: 'CANNOT_DELETE_SELF',
+        message: 'You cannot archive your own account.',
+      });
+    }
+
     const existing = await this.prisma.employee.findFirst({
       where: { id, deletedAt: null },
     });
@@ -250,18 +292,25 @@ export class EmployeesService {
       });
     }
 
-    return this.prisma.employee.update({
-      where: { id },
-      data: {
-        deletedAt: new Date(),
-        employmentStatus: EmploymentStatus.RESIGNED,
-      },
-      select: {
-        id: true,
-        employeeNo: true,
-        employmentStatus: true,
-        deletedAt: true,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      await tx.user.updateMany({
+        where: { employeeId: id },
+        data: { accountStatus: AccountStatus.DISABLED },
+      });
+
+      return tx.employee.update({
+        where: { id },
+        data: {
+          deletedAt: new Date(),
+          employmentStatus: EmploymentStatus.RESIGNED,
+        },
+        select: {
+          id: true,
+          employeeNo: true,
+          employmentStatus: true,
+          deletedAt: true,
+        },
+      });
     });
   }
 }
