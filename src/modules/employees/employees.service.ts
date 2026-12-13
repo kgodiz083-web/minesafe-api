@@ -80,7 +80,9 @@ export class EmployeesService {
       deletedAt: null,
     };
 
-    if (caller.role === Role.SUPERVISOR) {
+    if (caller.role === Role.WORKER) {
+      where.id = caller.employeeId;
+    } else if (caller.role === Role.SUPERVISOR) {
       where.supervisorId = caller.employeeId;
     }
 

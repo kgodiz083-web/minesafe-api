@@ -32,8 +32,8 @@ export class EmployeesController {
   }
 
   @Get()
-  @Roles(Role.SUPERVISOR, Role.PAYROLL_OFFICER, Role.ADMIN)
-  @ApiOperation({ summary: 'List and search employees (SUP sees crew; rate hidden for SUP)' })
+  @Roles(Role.SUPERVISOR, Role.PAYROLL_OFFICER, Role.ADMIN, Role.WORKER)
+  @ApiOperation({ summary: 'List and search employees (WRK sees own; SUP sees crew; rate hidden for SUP)' })
   findAll(@Query() query: ListEmployeesQueryDto, @CurrentUser() caller: AuthUser) {
     return this.employeesService.findAll(query, caller);
   }
