@@ -30,24 +30,24 @@ export class AttendanceController {
   constructor(private readonly attendanceService: AttendanceService) {}
 
   @Post('clock-in')
-  @Roles(Role.WORKER, Role.SUPERVISOR)
+  @Roles(Role.WORKER, Role.SUPERVISOR, Role.PAYROLL_OFFICER, Role.ADMIN)
   @UseGuards(SiteIpGuard)
-  @ApiOperation({ summary: 'Clock in for self at server time (WRK, SUP)' })
+  @ApiOperation({ summary: 'Clock in for self at server time (All roles)' })
   clockIn(@Body() dto: ClockInDto, @CurrentUser() caller: AuthUser) {
     return this.attendanceService.clockIn(dto, caller);
   }
 
   @Post('clock-out')
-  @Roles(Role.WORKER, Role.SUPERVISOR)
+  @Roles(Role.WORKER, Role.SUPERVISOR, Role.PAYROLL_OFFICER, Role.ADMIN)
   @UseGuards(SiteIpGuard)
-  @ApiOperation({ summary: 'Close open shift and return summary (WRK, SUP)' })
+  @ApiOperation({ summary: 'Close open shift and return summary (All roles)' })
   clockOut(@CurrentUser() caller: AuthUser) {
     return this.attendanceService.clockOut(caller);
   }
 
   @Get('current')
-  @Roles(Role.WORKER, Role.SUPERVISOR)
-  @ApiOperation({ summary: 'Get own open shift with elapsed seconds (WRK, SUP)' })
+  @Roles(Role.WORKER, Role.SUPERVISOR, Role.PAYROLL_OFFICER, Role.ADMIN)
+  @ApiOperation({ summary: 'Get own open shift with elapsed seconds (All roles)' })
   getCurrent(@CurrentUser() caller: AuthUser) {
     return this.attendanceService.getCurrent(caller);
   }
