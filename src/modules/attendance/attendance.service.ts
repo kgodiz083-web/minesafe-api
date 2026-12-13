@@ -265,7 +265,9 @@ export class AttendanceService {
     const empWhere: Prisma.EmployeeWhereInput = {
       deletedAt: null,
       employmentStatus: EmploymentStatus.ACTIVE,
-      ...(caller.role === Role.SUPERVISOR ? { supervisorId: caller.employeeId } : {}),
+      ...(caller.role === Role.SUPERVISOR
+        ? { OR: [{ supervisorId: caller.employeeId }, { supervisorId: null }] }
+        : {}),
     };
 
     const [employees, logs] = await Promise.all([
@@ -332,7 +334,11 @@ export class AttendanceService {
       where.employeeId = caller.employeeId;
     } else if (caller.role === Role.SUPERVISOR) {
       where.employee = {
-        OR: [{ supervisorId: caller.employeeId }, { id: caller.employeeId }],
+        OR: [
+          { supervisorId: caller.employeeId },
+          { supervisorId: null },
+          { id: caller.employeeId },
+        ],
       };
     }
 
@@ -426,6 +432,7 @@ export class AttendanceService {
 
     if (
       caller.role === Role.SUPERVISOR &&
+      log.employee.supervisorId !== null &&
       log.employee.supervisorId !== caller.employeeId &&
       log.employeeId !== caller.employeeId
     ) {
@@ -451,7 +458,11 @@ export class AttendanceService {
       });
     }
 
-    if (caller.role === Role.SUPERVISOR && existing.employee.supervisorId !== caller.employeeId) {
+    if (
+      caller.role === Role.SUPERVISOR &&
+      existing.employee.supervisorId !== null &&
+      existing.employee.supervisorId !== caller.employeeId
+    ) {
       throw new ForbiddenException({
         code: 'FORBIDDEN_SCOPE',
         message: 'Supervisors may only edit attendance for their own crew.',
