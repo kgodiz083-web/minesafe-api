@@ -133,6 +133,28 @@ export class AttendanceService {
       });
     }
 
+    const now = new Date();
+    const phDateStr = new Date(now.getTime() + 8 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    const dayStart = new Date(`${phDateStr}T00:00:00.000+08:00`);
+    const dayEnd = new Date(`${phDateStr}T23:59:59.999+08:00`);
+
+    const existingToday = await this.prisma.attendanceLog.findFirst({
+      where: {
+        employeeId: caller.employeeId,
+        status: { not: AttendanceStatus.VOIDED },
+        clockInAt: { gte: dayStart, lte: dayEnd },
+      },
+    });
+
+    if (existingToday) {
+      throw new ConflictException({
+        code: 'ALREADY_CLOCKED_IN_TODAY',
+        message: 'You have already completed your shift for today.',
+      });
+    }
+
     const siteId = dto.siteId ?? employee.siteId;
     const site = await this.prisma.mineSite.findUnique({ where: { id: siteId } });
     if (!site || !site.isActive) {
@@ -142,7 +164,6 @@ export class AttendanceService {
       });
     }
 
-    const now = new Date();
     const lateMinutes = this.computeLateMinutes(now, employee.shift);
 
     const log = await this.prisma.attendanceLog.create({
