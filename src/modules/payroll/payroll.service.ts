@@ -179,7 +179,6 @@ export class PayrollService {
         where: {
           deletedAt: null,
           employmentStatus: EmploymentStatus.ACTIVE,
-          dailyRate: { not: null },
         },
         include: {
           shift: true,
@@ -196,7 +195,7 @@ export class PayrollService {
       const recordsCreatedOrUpdated: string[] = [];
 
       for (const emp of employees) {
-        const dailyRate = Number(emp.dailyRate);
+        const dailyRate = emp.dailyRate ? Number(emp.dailyRate) : 800;
         const computed = computeEmployeePayroll(
           dailyRate,
           emp.attendanceLogs.map((log) => ({

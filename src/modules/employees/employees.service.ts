@@ -64,7 +64,7 @@ export class EmployeesService {
         siteId: dto.siteId,
         shiftId: dto.shiftId ?? null,
         supervisorId,
-        dailyRate: dto.dailyRate ?? null,
+        dailyRate: dto.dailyRate ?? 800,
         hireDate: new Date(dto.hireDate),
         employmentStatus: dto.employmentStatus ?? EmploymentStatus.ACTIVE,
       },

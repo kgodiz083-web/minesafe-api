@@ -99,6 +99,7 @@ export class AuthService {
           positionId: dto.positionId,
           siteId: dto.siteId,
           shiftId: dto.shiftId ?? null,
+          dailyRate: 800,
           hireDate: new Date(),
           employmentStatus: adminCreatorId
             ? EmploymentStatus.ACTIVE
