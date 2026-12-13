@@ -297,6 +297,21 @@ export class PayrollService {
     });
   }
 
+  async recomputeOpenPeriodForDate(targetDate: Date): Promise<void> {
+    const dateOnly = new Date(targetDate.toISOString().slice(0, 10));
+    const openPeriod = await this.prisma.payPeriod.findFirst({
+      where: {
+        status: { in: [PayPeriodStatus.PENDING, PayPeriodStatus.PROCESSING] },
+        periodStart: { lte: dateOnly },
+        periodEnd: { gte: dateOnly },
+      },
+    });
+
+    if (openPeriod) {
+      await this.computePayPeriod(openPeriod.id);
+    }
+  }
+
   async completePayPeriod(id: string, caller: AuthUser) {
     const period = await this.prisma.payPeriod.findUnique({ where: { id } });
     if (!period) {

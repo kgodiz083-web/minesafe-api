@@ -15,5 +15,6 @@ import { PayrollService } from './payroll.service';
     PayrollSummaryController,
   ],
   providers: [PayrollService],
+  exports: [PayrollService],
 })
 export class PayrollModule {}

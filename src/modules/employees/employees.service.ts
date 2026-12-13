@@ -109,7 +109,10 @@ export class EmployeesService {
       where.AND = andConditions;
     }
 
-    const canSeeRate = caller.role === Role.ADMIN || caller.role === Role.PAYROLL_OFFICER;
+    const canSeeRate =
+      caller.role === Role.ADMIN ||
+      caller.role === Role.PAYROLL_OFFICER ||
+      caller.role === Role.WORKER;
 
     const [items, total] = await Promise.all([
       this.prisma.employee.findMany({
@@ -199,7 +202,10 @@ export class EmployeesService {
       }
     }
 
-    const canSeeRate = caller.role === Role.ADMIN || caller.role === Role.PAYROLL_OFFICER;
+    const canSeeRate =
+      caller.role === Role.ADMIN ||
+      caller.role === Role.PAYROLL_OFFICER ||
+      caller.role === Role.WORKER;
 
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.employee.update({

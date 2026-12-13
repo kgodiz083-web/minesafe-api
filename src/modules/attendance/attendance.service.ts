@@ -14,6 +14,7 @@ import {
 } from '@prisma/client';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PayrollService } from '../payroll/payroll.service';
 import {
   ClockInDto,
   DailyAttendanceQueryDto,
@@ -25,7 +26,10 @@ const SIXTEEN_HOURS_MS = 16 * 60 * 60 * 1000;
 
 @Injectable()
 export class AttendanceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly payrollService: PayrollService,
+  ) {}
 
   private decorateLog<
     T extends {
@@ -194,6 +198,8 @@ export class AttendanceService {
     const decorated = this.decorateLog(updated);
     const regularHours = Number(Math.min(8, decorated.workedHours).toFixed(2));
     const overtimeHours = Number(Math.max(0, decorated.workedHours - 8).toFixed(2));
+
+    await this.payrollService.recomputeOpenPeriodForDate(updated.clockInAt);
 
     return {
       ...decorated,
@@ -458,6 +464,8 @@ export class AttendanceService {
         },
       },
     });
+
+    await this.payrollService.recomputeOpenPeriodForDate(updated.clockInAt);
 
     return this.decorateLog(updated);
   }
