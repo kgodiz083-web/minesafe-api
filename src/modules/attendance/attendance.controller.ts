@@ -8,11 +8,13 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { SiteIpGuard } from '../../common/guards/site-ip.guard';
 import { AttendanceService } from './attendance.service';
 import {
   ClockInDto,
@@ -29,6 +31,7 @@ export class AttendanceController {
 
   @Post('clock-in')
   @Roles(Role.WORKER, Role.SUPERVISOR)
+  @UseGuards(SiteIpGuard)
   @ApiOperation({ summary: 'Clock in for self at server time (WRK, SUP)' })
   clockIn(@Body() dto: ClockInDto, @CurrentUser() caller: AuthUser) {
     return this.attendanceService.clockIn(dto, caller);
@@ -36,6 +39,7 @@ export class AttendanceController {
 
   @Post('clock-out')
   @Roles(Role.WORKER, Role.SUPERVISOR)
+  @UseGuards(SiteIpGuard)
   @ApiOperation({ summary: 'Close open shift and return summary (WRK, SUP)' })
   clockOut(@CurrentUser() caller: AuthUser) {
     return this.attendanceService.clockOut(caller);

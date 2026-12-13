@@ -33,6 +33,10 @@ class EnvironmentVariables {
   @IsString()
   @IsOptional()
   CORS_ORIGIN = 'http://localhost:5173,http://localhost:3000';
+
+  @IsString()
+  @IsOptional()
+  ALLOWED_IPS = '';
 }
 
 export function validateEnv(config: Record<string, unknown>) {

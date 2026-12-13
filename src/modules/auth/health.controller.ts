@@ -4,12 +4,24 @@ import { Public } from '../../common/decorators/public.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @ApiTags('Health')
-@Controller('health')
+@Controller()
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Public()
   @Get()
+  @ApiOperation({ summary: 'API root info' })
+  root() {
+    return {
+      name: 'MineSafe API',
+      status: 'ok',
+      docs: '/api/docs',
+      health: '/api/health',
+    };
+  }
+
+  @Public()
+  @Get('health')
   @ApiOperation({ summary: 'Service and database health check' })
   async check() {
     await this.prisma.$queryRaw`SELECT 1`;
