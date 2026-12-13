@@ -38,15 +38,15 @@ describe('PayrollCalculator', () => {
       expect(result.overtimeHours).toBe(0);
     });
 
-    it('never returns negative worked hours for short shifts', () => {
+    it('does not deduct break for short shifts of 5 hours or less', () => {
       const result = computeShiftHours({
         clockInAt: new Date('2026-10-16T06:00:00.000Z'),
-        clockOutAt: new Date('2026-10-16T06:30:00.000Z'),
+        clockOutAt: new Date('2026-10-16T07:00:00.000Z'),
         breakMinutes: 60,
       });
 
-      expect(result.workedHours).toBe(0);
-      expect(result.regularHours).toBe(0);
+      expect(result.workedHours).toBe(1);
+      expect(result.regularHours).toBe(1);
       expect(result.overtimeHours).toBe(0);
     });
   });

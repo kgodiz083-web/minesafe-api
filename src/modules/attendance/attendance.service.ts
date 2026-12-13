@@ -49,7 +49,8 @@ export class AttendanceService {
     if (log.clockOutAt) {
       const breakMinutes = log.employee?.shift?.breakMinutes ?? 60;
       const rawHours = (log.clockOutAt.getTime() - log.clockInAt.getTime()) / 3600000;
-      workedHours = Math.max(0, Number((rawHours - breakMinutes / 60).toFixed(2)));
+      const breakDeduction = rawHours > 5 ? breakMinutes / 60 : 0;
+      workedHours = Math.max(0, Number((rawHours - breakDeduction).toFixed(2)));
     }
 
     return {

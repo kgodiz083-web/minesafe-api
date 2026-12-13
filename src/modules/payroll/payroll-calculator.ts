@@ -25,7 +25,8 @@ export function round2(value: number): number {
 export function computeShiftHours(input: ShiftAttendanceInput): ComputedShiftHours {
   const breakMinutes = input.breakMinutes ?? 60;
   const rawHours = (input.clockOutAt.getTime() - input.clockInAt.getTime()) / 3_600_000;
-  const workedHours = Math.max(0, round2(rawHours - breakMinutes / 60));
+  const breakDeduction = rawHours > 5 ? breakMinutes / 60 : 0;
+  const workedHours = Math.max(0, round2(rawHours - breakDeduction));
   const regularHours = round2(Math.min(8, workedHours));
   const overtimeHours = round2(Math.max(0, workedHours - 8));
 
